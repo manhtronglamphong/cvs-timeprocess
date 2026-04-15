@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCQ CVS — Quy Trình Đối Soát Mua</title>
+  <style>
+    /* ─── Reset & Variables ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:            #EFF6FF;
+      --surface:       #FFFFFF;
+      --border:        #DBEAFE;
+      --primary:       #1E88E5;
+      --primary-dark:  #1565C0;
+      --primary-light: #BBDEFB;
+      --primary-glow:  rgba(30,136,229,0.18);
+      --text:          #1A237E;
+      --text-muted:    #546E7A;
+      --radius-lg:     18px;
+      --radius-md:     12px;
+      --radius-sm:     8px;
+      --shadow:        0 2px 16px rgba(30,136,229,0.11);
+      --shadow-hover:  0 8px 28px rgba(30,136,229,0.18);
+
+      /* Type palette */
+      --af-bg:#FFF5F5; --af-border:#FFCDD2; --af-text:#C62828; --af-dot:#E53935;
+      --sys-bg:#EFF8FF; --sys-border:#90CAF9; --sys-text:#0D47A1; --sys-dot:#1E88E5;
+      --op-bg:#F1F8E9;  --op-border:#A5D6A7; --op-text:#2E7D32;  --op-dot:#43A047;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* ─── Header ─── */
+    .header {
+      background: linear-gradient(135deg, #1E88E5 0%, #1565C0 100%);
+      color: #fff;
+      padding: 22px 36px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 24px rgba(21,101,192,0.35);
+      gap: 20px;
+    }
+    .header-left h1 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .header-left p {
+      font-size: 12.5px;
+      opacity: 0.82;
+      margin-top: 4px;
+    }
+    .clock {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .clock-time {
+      font-size: 34px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+    .clock-date {
+      font-size: 12px;
+      opacity: 0.75;
+      margin-top: 5px;
+    }
+
+    /* ─── Status Bar ─── */
+    .status-bar {
+      background: #1250A0;
+      padding: 9px 36px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #fff;
+    }
+    .pulse-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: #69F0AE;
+      flex-shrink: 0;
+      animation: blink 2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+    /* ─── Main layout ─── */
+    .main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 28px 36px 48px;
+    }
+
+    /* ─── Top bar: title + legend ─── */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .legend {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .legend-dot {
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ─── Carousel wrapper ─── */
+    .carousel-wrapper {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 24px 24px 20px;
+    }
+
+    .carousel-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .nav-btn {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      border: 2px solid var(--primary-light);
+      background: #fff;
+      color: var(--primary);
+      cursor: pointer;
+      font-size: 17px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .2s;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px var(--primary-glow);
+    }
+    .nav-btn:disabled { opacity: .3; cursor: not-allowed; }
+    .progress-label {
+      flex: 1;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* ─── Carousel track ─── */
+    .carousel-viewport {
+      /* clip-path thay vì overflow:hidden để chỉ clip ngang,
+         cho phép card nổi lên (translateY) không bị cắt ở trên */
+      clip-path: inset(-20px 0px -20px 0px);
+      padding-top: 14px;
+      margin-top: -14px;
+    }
+    .carousel-track {
+      display: flex;
+      gap: 14px;
+      transition: transform .42s cubic-bezier(.4,0,.2,1);
+      will-change: transform;
+    }
+
+    /* ─── Milestone Card ─── */
+    .milestone-card {
+      flex-shrink: 0;
+      /* width set by JS */
+      background: #fff;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease, opacity .22s ease;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Color stripe at top */
+    .milestone-card::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+    }
+    .milestone-card.type-af::before     { background: var(--af-dot); }
+    .milestone-card.type-system::before { background: var(--sys-dot); }
+    .milestone-card.type-op::before     { background: var(--op-dot); }
+    .milestone-card.type-default::before{ background: #90A4AE; }
+
+    .milestone-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-hover);
+    }
+    .milestone-card.is-active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow), 0 12px 32px rgba(30,136,229,0.22);
+      transform: translateY(-8px);
+    }
+    .milestone-card.is-next {
+      border-color: #FB8C00;
+      animation: next-glow 2.2s ease-in-out infinite;
+    }
+    @keyframes next-glow {
+      0%,100%{ box-shadow: 0 0 0 0 rgba(251,140,0,.3); }
+      50%    { box-shadow: 0 0 0 9px rgba(251,140,0,0); }
+    }
+    .milestone-card.is-past { opacity: .48; }
+
+    .card-body { padding: 15px 15px 14px; flex: 1; display: flex; flex-direction: column; }
+
+    .day-badge {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-bottom: 7px;
+      letter-spacing: .4px;
+      text-transform: uppercase;
+    }
+    .day-t1   { background:#FFF8E1; color:#F57F17; }
+    .day-t    { background:#E3F2FD; color:#1565C0; }
+    .day-tp1  { background:#EDE7F6; color:#512DA8; }
+
+    .card-seq {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: .5px;
+      margin-bottom: 5px;
+    }
+    .card-time {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+      margin-bottom: 10px;
+    }
+    .card-divider { height: 1px; background: var(--border); margin-bottom: 10px; }
+    .card-action {
+      font-size: 11.5px;
+      line-height: 1.5;
+      flex: 1;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-action.type-af     { color: var(--af-text); }
+    .card-action.type-system { color: var(--sys-text); }
+    .card-action.type-op     { color: var(--op-text); }
+    .card-action.type-default{ color: var(--text-muted); }
+
+    .card-pic {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-pic b { color: var(--primary); }
+
+    /* "NEXT" badge */
+    .next-badge {
+      position: absolute;
+      top: 8px; right: 8px;
+      background: #FB8C00;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+
+    /* ─── Dot indicators ─── */
+    .dots { display: flex; justify-content: center; gap: 6px; margin-top: 18px; }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .dot.active { background: var(--primary); width: 22px; border-radius: 4px; }
+
+    /* ─── Detail Panel ─── */
+    .detail-panel {
+      margin-top: 22px;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .detail-header {
+      background: linear-gradient(135deg, #1E88E5 0%, #1565C0 100%);
+      color: #fff;
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .detail-header-left .d-seq { font-size: 12px; opacity: .78; margin-bottom: 4px; }
+    .detail-header-left .d-title { font-size: 15.5px; font-weight: 700; }
+    .detail-header-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1.5px solid rgba(255,255,255,.5);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .detail-body {
+      display: grid;
+      grid-template-columns: 180px 1fr 1fr;
+      gap: 0;
+    }
+    .detail-cell {
+      padding: 24px 28px;
+      border-right: 1px solid var(--border);
+    }
+    .detail-cell:last-child { border-right: none; }
+    .detail-cell-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .detail-cell-value {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .detail-time-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+    .detail-time-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .type-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 10px;
+      border: 1.5px solid;
+    }
+    .type-pill.af     { background:var(--af-bg);  color:var(--af-text);  border-color:var(--af-border); }
+    .type-pill.system { background:var(--sys-bg); color:var(--sys-text); border-color:var(--sys-border); }
+    .type-pill.op     { background:var(--op-bg);  color:var(--op-text);  border-color:var(--op-border); }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 1100px) {
+      .detail-body { grid-template-columns: 160px 1fr 1fr; }
+    }
+    @media (max-width: 860px) {
+      .main { padding: 18px 18px 36px; }
+      .header { padding: 16px 20px; }
+      .clock-time { font-size: 26px; }
+      .status-bar { padding: 8px 20px; }
+      .detail-body { grid-template-columns: 1fr; }
+      .detail-cell { border-right: none; border-bottom: 1px solid var(--border); }
+      .detail-cell:last-child { border-bottom: none; }
+    }
+    @media (max-width: 560px) {
+      .header-left h1 { font-size: 15px; }
+      .carousel-wrapper { padding: 16px 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════ HEADER ══════════════════ -->
+<header class="header">
+  <div class="header-left">
+    <h1>📋 Quy Trình Đối Soát Mua CCQ CVS</h1>
+    <p>Luồng vận hành mua Chứng Chỉ Quỹ — Team Operation &amp; Kế toán (AF)</p>
+  </div>
+  <div class="clock">
+    <div class="clock-time" id="clock-time">--:--:--</div>
+    <div class="clock-date" id="clock-date">--</div>
+  </div>
+</header>
+
+<!-- ══════════════════ STATUS BAR ══════════════════ -->
+<div class="status-bar">
+  <div class="pulse-dot"></div>
+  <span id="status-text">Đang xác định milestone hiện tại…</span>
+</div>
+
+<!-- ══════════════════ MAIN ══════════════════ -->
+<main class="main">
+
+  <!-- Top bar -->
+  <div class="top-bar">
+    <span class="section-label">Timeline Quy Trình</span>
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--af-dot)"></div>
+        <span>Kế toán (AF)</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--sys-dot)"></div>
+        <span>Hệ thống CVS</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--op-dot)"></div>
+        <span>Operations</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#FB8C00"></div>
+        <span>Milestone tiếp theo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Carousel -->
+  <div class="carousel-wrapper">
+    <div class="carousel-controls">
+      <button class="nav-btn" id="btn-prev" onclick="navigate(-1)" title="Trước">&#8592;</button>
+      <div class="progress-label" id="progress-label">1 – 5 / 23</div>
+      <button class="nav-btn" id="btn-next" onclick="navigate(1)" title="Tiếp">&#8594;</button>
+    </div>
+    <div class="carousel-viewport">
+      <div class="carousel-track" id="carousel-track"></div>
+    </div>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <!-- Detail panel -->
+  <div class="detail-panel" id="detail-panel">
+    <div class="detail-header">
+      <div class="detail-header-left">
+        <div class="d-seq" id="d-seq">Chưa chọn milestone</div>
+        <div class="d-title" id="d-title">Nhấp vào một milestone để xem thông tin chi tiết</div>
+      </div>
+      <div class="detail-header-badge" id="d-badge" style="display:none"></div>
+    </div>
+    <div class="detail-body">
+      <div class="detail-cell">
+        <div class="detail-cell-label">⏰ Thời Gian</div>
+        <div class="detail-time-value" id="d-time">—</div>
+        <div class="detail-time-sub" id="d-day">—</div>
+      </div>
+      <div class="detail-cell">
+        <div class="detail-cell-label">📋 Mô Tả Công Việc</div>
+        <div class="detail-cell-value" id="d-action">—</div>
+      </div>
+      <div class="detail-cell">
+        <div class="detail-cell-label">👤 PIC (Người Thực Hiện)</div>
+        <div class="detail-cell-value" id="d-pic">—</div>
+        <div id="d-type-pill"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+/* ═══════════════════════════════════════════════
+   DATA — 23 milestones extracted from drawio XML
+   ═══════════════════════════════════════════════ */
+const MILESTONES = [
+  {
+    id: 1,
+    time: "Sau COT T-1",
+    timeValue: null,
+    day: "T-1",
+    action: "Nhận lệnh nhưng giữ tại hệ thống CVS, không tạo điện lên VSD",
+    type: "system",
+    pic: "CVS System"
+  },
+  {
+    id: 2,
+    time: "8h00",
+    timeValue: "08:00",
+    day: "T",
+    action: "AF MoMo gửi AF CVS sao kê tài khoản 505 tại SC ngày T-1",
+    type: "af",
+    pic: "AF MoMo → AF CVS"
+  },
+  {
+    id: 3,
+    time: "8h05",
+    timeValue: "08:05",
+    day: "T",
+    action: "CVS init lệnh ở Core Fund",
+    type: "system",
+    pic: "CVS System"
+  },
+  {
+    id: 4,
+    time: "8h06",
+    timeValue: "08:06",
+    day: "T",
+    action: "MOMO pending tiền user",
+    type: "system",
+    pic: "MoMo System"
+  },
+  {
+    id: 5,
+    time: "8h07",
+    timeValue: "08:07",
+    day: "T",
+    action: "CVS tạo điện lên VSD",
+    type: "system",
+    pic: "CVS System"
+  },
+  {
+    id: 6,
+    time: "8h08",
+    timeValue: "08:08",
+    day: "T",
+    action: "VSD xác nhận đặt lệnh",
+    type: "system",
+    pic: "VSD"
+  },
+  {
+    id: 7,
+    time: "9h30",
+    timeValue: "09:30",
+    day: "T",
+    action: "AF CVS forecast số tiền mua cần fill cho TK 505 tại SC để đi tiền mua cho các Quỹ trong ngày T",
+    type: "af",
+    pic: "AF CVS"
+  },
+  {
+    id: 8,
+    time: "10h00",
+    timeValue: "10:00",
+    day: "T",
+    action: "AF CVS báo AF MoMo topup tiền TK 505 tại SC",
+    type: "af",
+    pic: "AF CVS → AF MoMo"
+  },
+  {
+    id: 9,
+    time: "11h00",
+    timeValue: "11:00",
+    day: "T",
+    action: "Check up tổng số lệnh đặt quỹ DFVN có vượt quá số tiền đã forecast không? Yêu cầu topup thêm nếu có",
+    type: "af",
+    pic: "AF CVS"
+  },
+  {
+    id: 10,
+    time: "11h30",
+    timeValue: "11:30",
+    day: "T",
+    action: "COT quỹ DFVN với user",
+    type: "system",
+    pic: "CVS + MoMo"
+  },
+  {
+    id: 11,
+    time: "12h00",
+    timeValue: "12:00",
+    day: "T",
+    action: "CVS commit và MoMo commit các lệnh mua DFVN phiên T+1",
+    type: "system",
+    pic: "CVS & MoMo"
+  },
+  {
+    id: 12,
+    time: "12h30",
+    timeValue: "12:30",
+    day: "T",
+    action: "Job đi tiền mua cho quỹ DFVN phiên T+1",
+    type: "system",
+    pic: "CVS Job (Auto)"
+  },
+  {
+    id: 13,
+    time: "13h30",
+    timeValue: "13:30",
+    day: "T",
+    action: "Check up tổng số lệnh đặt quỹ KIM có vượt quá số tiền đã forecast không? Yêu cầu topup thêm nếu có",
+    type: "af",
+    pic: "AF CVS"
+  },
+  {
+    id: 14,
+    time: "14h40",
+    timeValue: "14:40",
+    day: "T",
+    action: "COT quỹ KIM với user",
+    type: "system",
+    pic: "CVS + MoMo"
+  },
+  {
+    id: 15,
+    time: "15h00",
+    timeValue: "15:00",
+    day: "T",
+    action: "CVS commit và MoMo commit các lệnh mua KIM phiên T+1",
+    type: "system",
+    pic: "CVS & MoMo"
+  },
+  {
+    id: 16,
+    time: "17h00",
+    timeValue: "17:00",
+    day: "T",
+    action: "COT giữa CVS với VSD",
+    type: "system",
+    pic: "CVS & VSD"
+  },
+  {
+    id: 17,
+    time: "17h05",
+    timeValue: "17:05",
+    day: "T",
+    action: "VSD gửi file danh sách đặt lệnh trong phiên thành công (SR0039.csv)",
+    type: "system",
+    pic: "VSD"
+  },
+  {
+    id: 18,
+    time: "17h30",
+    timeValue: "17:30",
+    day: "T",
+    action: "Job đi tiền mua cho quỹ KIM phiên T+1",
+    type: "system",
+    pic: "CVS Job (Auto)"
+  },
+  {
+    id: 19,
+    time: "18h00",
+    timeValue: "18:00",
+    day: "T",
+    action: "Op đối soát và xử lý lệch CVS – VSD",
+    type: "op",
+    pic: "Operations"
+  },
+  {
+    id: 20,
+    time: "8h00",
+    timeValue: "08:00",
+    day: "T+1",
+    action: "AF MoMo gửi AF CVS sao kê TK 505 tại SC ngày T. AF CVS đối soát và xử lý lệch CVS – NHGS",
+    type: "af",
+    pic: "AF MoMo → AF CVS"
+  },
+  {
+    id: 21,
+    time: "9h00",
+    timeValue: "09:00",
+    day: "T+1",
+    action: "AF CVS refund CVS → MoMo cho các lệnh mua đi tiền bank không thành công",
+    type: "af",
+    pic: "AF CVS"
+  },
+  {
+    id: 22,
+    time: "14h00",
+    timeValue: "14:00",
+    day: "T+1",
+    action: "Có file danh sách lệnh khớp/không khớp từ VSD (SR0047.csv). CVS allocate lệnh mua, tăng tài sản cho user",
+    type: "system",
+    pic: "VSD → CVS System"
+  },
+  {
+    id: 23,
+    time: "15h00",
+    timeValue: "15:00",
+    day: "T+1",
+    action: "Op kiểm tra kết quả job phân bổ lệnh mua và xử lý bù (nếu có)",
+    type: "op",
+    pic: "Operations"
+  }
+];
+
+/* ═══════════════════════════════════
+   HELPERS
+   ═══════════════════════════════════ */
+function toMinutes(hhmm) {
+  if (!hhmm) return null;
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function currentMinutes() {
+  const n = new Date();
+  return n.getHours() * 60 + n.getMinutes();
+}
+
+function dayLabel(day) {
+  if (day === 'T-1') return 'Ngày T-1';
+  if (day === 'T')   return 'Ngày T (Hôm nay)';
+  if (day === 'T+1') return 'Ngày T+1';
+  return day;
+}
+
+function dayBadgeClass(day) {
+  if (day === 'T-1') return 'day-t1';
+  if (day === 'T')   return 'day-t';
+  return 'day-tp1';
+}
+
+function typeLabel(type) {
+  if (type === 'af')     return '💼 Kế toán (AF)';
+  if (type === 'system') return '🖥️ Hệ thống CVS';
+  if (type === 'op')     return '👷 Operations';
+  return type;
+}
+
+/* ═══════════════════════════════════
+   AUTO-FOCUS LOGIC
+   Chỉ xét milestones ngày T có timeValue
+   ═══════════════════════════════════ */
+function findNextMilestoneIndex() {
+  const now = currentMinutes();
+  // Tìm milestone ngày T đầu tiên mà thời gian > hiện tại
+  for (let i = 0; i < MILESTONES.length; i++) {
+    const m = MILESTONES[i];
+    if (m.day === 'T' && m.timeValue !== null) {
+      const mt = toMinutes(m.timeValue);
+      if (mt > now) return i;
+    }
+  }
+  return -1; // hết giờ ngày T
+}
+
+/* ═══════════════════════════════════
+   CAROUSEL STATE
+   ═══════════════════════════════════ */
+let startIndex   = 0;   // index of first visible card
+let selectedId   = null;
+let nextMiIdx    = -1;  // index of "next upcoming" milestone
+
+const TOTAL = MILESTONES.length;
+
+function getVisible() {
+  const w = window.innerWidth;
+  if (w >= 1100) return 5;
+  if (w >= 780)  return 3;
+  if (w >= 480)  return 2;
+  return 1;
+}
+
+/* card width = (viewport – gaps) / visible */
+function cardWidth() {
+  const vp   = document.getElementById('carousel-track').parentElement.clientWidth;
+  const vis  = getVisible();
+  const gaps = (vis - 1) * 14;
+  return Math.floor((vp - gaps) / vis);
+}
+
+/* ═══════════════════════════════════
+   RENDER
+   ═══════════════════════════════════ */
+function render() {
+  const track   = document.getElementById('carousel-track');
+  const vis     = getVisible();
+  const w       = cardWidth();
+  const now     = currentMinutes();
+  const maxStart= Math.max(0, TOTAL - vis);
+
+  track.innerHTML = '';
+
+  MILESTONES.forEach((m, idx) => {
+    // Status
+    let isPast   = false;
+    let isNext   = idx === nextMiIdx;
+    if (m.day === 'T' && m.timeValue) {
+      const mt = toMinutes(m.timeValue);
+      if (mt < now) isPast = true;
+    } else if (m.day === 'T-1') {
+      isPast = true;
+    }
+
+    const isActive = m.id === selectedId;
+
+    // Classes
+    let cls = `milestone-card type-${m.type}`;
+    if (isActive) cls += ' is-active';
+    else if (isNext) cls += ' is-next';
+    else if (isPast) cls += ' is-past';
+
+    // Day badge
+    const dbCls  = dayBadgeClass(m.day);
+    const dbText = m.day === 'T-1' ? 'Ngày T-1' : m.day === 'T' ? 'Ngày T' : 'Ngày T+1';
+
+    const card = document.createElement('div');
+    card.className = cls;
+    card.style.width   = w + 'px';
+    card.style.minWidth= w + 'px';
+    card.setAttribute('data-id', m.id);
+    card.onclick = () => selectMilestone(m.id);
+
+    card.innerHTML = `
+      ${isNext ? '<div class="next-badge">TIẾP THEO</div>' : ''}
+      <div class="card-body">
+        <div class="day-badge ${dbCls}">${dbText}</div>
+        <div class="card-seq">Milestone #${m.id}</div>
+        <div class="card-time">${m.time}</div>
+        <div class="card-divider"></div>
+        <div class="card-action type-${m.type}">${m.action}</div>
+        <div class="card-pic">👤 <b>${m.pic}</b></div>
+      </div>
+    `;
+    track.appendChild(card);
+  });
+
+  // Clamp startIndex
+  startIndex = Math.min(startIndex, maxStart);
+
+  // Apply transform
+  applyTransform();
+  updateControls();
+  renderDots();
+}
+
+function applyTransform() {
+  const w     = cardWidth();
+  const gap   = 14;
+  const track = document.getElementById('carousel-track');
+  track.style.transform = `translateX(-${startIndex * (w + gap)}px)`;
+}
+
+function renderDots() {
+  const vis  = getVisible();
+  const dots = document.getElementById('dots');
+  const pages= Math.ceil(TOTAL / vis);
+  const cur  = Math.floor(startIndex / vis);
+  dots.innerHTML = '';
+  for (let i = 0; i < pages; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === cur ? ' active' : '');
+    d.onclick = () => { startIndex = i * vis; render(); };
+    dots.appendChild(d);
+  }
+}
+
+function updateControls() {
+  const vis    = getVisible();
+  const maxStart = Math.max(0, TOTAL - vis);
+  document.getElementById('btn-prev').disabled = startIndex <= 0;
+  document.getElementById('btn-next').disabled = startIndex >= maxStart;
+  const from = startIndex + 1;
+  const to   = Math.min(startIndex + vis, TOTAL);
+  document.getElementById('progress-label').textContent = `${from} – ${to} / ${TOTAL}`;
+}
+
+/* ═══════════════════════════════════
+   NAVIGATE
+   ═══════════════════════════════════ */
+function navigate(dir) {
+  const vis      = getVisible();
+  const maxStart = Math.max(0, TOTAL - vis);
+  startIndex = Math.max(0, Math.min(startIndex + dir, maxStart));
+  render();
+}
+
+/* ═══════════════════════════════════
+   SELECT MILESTONE
+   ═══════════════════════════════════ */
+function selectMilestone(id) {
+  selectedId = id;
+  const m = MILESTONES.find(x => x.id === id);
+
+  // Update detail panel
+  document.getElementById('d-seq').textContent    = `Milestone #${m.id} / ${TOTAL}`;
+  document.getElementById('d-title').textContent  = m.time + ' — ' + dayLabel(m.day);
+  document.getElementById('d-time').textContent   = m.time;
+  document.getElementById('d-day').textContent    = dayLabel(m.day);
+  document.getElementById('d-action').textContent = m.action;
+  document.getElementById('d-pic').textContent    = m.pic;
+
+  const badge = document.getElementById('d-badge');
+  badge.style.display = '';
+  badge.textContent   = typeLabel(m.type);
+
+  const pill = document.getElementById('d-type-pill');
+  pill.innerHTML = `<div class="type-pill ${m.type}">${typeLabel(m.type)}</div>`;
+
+  // Scroll into view if not visible
+  const vis = getVisible();
+  const idx = MILESTONES.findIndex(x => x.id === id);
+  if (idx < startIndex || idx >= startIndex + vis) {
+    startIndex = Math.max(0, idx - Math.floor(vis / 2));
+    startIndex = Math.min(startIndex, Math.max(0, TOTAL - vis));
+  }
+
+  render();
+}
+
+/* ═══════════════════════════════════
+   AUTO FOCUS
+   ═══════════════════════════════════ */
+function autoFocus() {
+  nextMiIdx = findNextMilestoneIndex();
+  const vis = getVisible();
+
+  if (nextMiIdx !== -1) {
+    const m = MILESTONES[nextMiIdx];
+    selectedId = m.id;
+    // Center carousel on next milestone
+    startIndex = Math.max(0, nextMiIdx - Math.floor(vis / 2));
+    startIndex = Math.min(startIndex, Math.max(0, TOTAL - vis));
+
+    // Update status bar
+    const now = currentMinutes();
+    const mt  = toMinutes(m.timeValue);
+    const diff= mt - now;
+    const hh  = Math.floor(diff / 60);
+    const mm  = diff % 60;
+    const timeLeft = hh > 0 ? `${hh} giờ ${mm} phút` : `${mm} phút`;
+    document.getElementById('status-text').textContent =
+      `🎯 Milestone tiếp theo: #${m.id} — ${m.time} ngày T (còn ${timeLeft}) — ${m.action.slice(0, 60)}…`;
+
+    selectMilestone(m.id);
+  } else {
+    // Kiểm tra hết giờ ngày T hay chưa bắt đầu
+    const now = currentMinutes();
+    const firstT = MILESTONES.find(x => x.day === 'T' && x.timeValue);
+    if (firstT && now < toMinutes(firstT.timeValue)) {
+      document.getElementById('status-text').textContent =
+        '⏳ Chưa đến giờ bắt đầu ngày T. Milestone đầu tiên lúc 8h00.';
+    } else {
+      document.getElementById('status-text').textContent =
+        '✅ Đã hoàn thành tất cả milestone ngày T. Xem tiếp ngày T+1.';
+    }
+    render();
+  }
+}
+
+/* ═══════════════════════════════════
+   CLOCK
+   ═══════════════════════════════════ */
+const DAYS = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const MONTHS= ['tháng 1','tháng 2','tháng 3','tháng 4','tháng 5','tháng 6',
+               'tháng 7','tháng 8','tháng 9','tháng 10','tháng 11','tháng 12'];
+
+function updateClock() {
+  const n = new Date();
+  const hh = String(n.getHours()).padStart(2,'0');
+  const mm = String(n.getMinutes()).padStart(2,'0');
+  const ss = String(n.getSeconds()).padStart(2,'0');
+  document.getElementById('clock-time').textContent = `${hh}:${mm}:${ss}`;
+  document.getElementById('clock-date').textContent =
+    `${DAYS[n.getDay()]}, ngày ${n.getDate()} ${MONTHS[n.getMonth()]} ${n.getFullYear()}`;
+}
+
+/* ═══════════════════════════════════
+   RESPONSIVE RESIZE
+   ═══════════════════════════════════ */
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { render(); }, 150);
+});
+
+/* ═══════════════════════════════════
+   INIT
+   ═══════════════════════════════════ */
+updateClock();
+setInterval(updateClock, 1000);
+autoFocus();
+
+// Refresh next-milestone highlight every minute
+setInterval(() => {
+  const prev = nextMiIdx;
+  nextMiIdx = findNextMilestoneIndex();
+  if (nextMiIdx !== prev) autoFocus();
+  else render(); // re-render để cập nhật is-past nếu milestone vừa qua
+}, 60000);
+</script>
+</body>
+</html>
