@@ -401,6 +401,68 @@
     .type-pill.system { background:var(--sys-bg); color:var(--sys-text); border-color:var(--sys-border); }
     .type-pill.op     { background:var(--op-bg);  color:var(--op-text);  border-color:var(--op-border); }
 
+    /* ─── Bank Tab Switcher ─── */
+    .bank-tabs {
+      background: #0D3A82;
+      padding: 0 36px;
+      display: flex;
+      gap: 4px;
+      align-items: flex-end;
+    }
+    .bank-tab {
+      padding: 10px 22px;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      letter-spacing: .3px;
+      transition: background .18s, color .18s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+    .bank-tab .tab-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 10px;
+      letter-spacing: .4px;
+    }
+    .bank-tab.scvn {
+      background: rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.65);
+    }
+    .bank-tab.scvn.active {
+      background: #EFF6FF;
+      color: #1565C0;
+    }
+    .bank-tab.scvn .tab-badge {
+      background: #FFF3E0;
+      color: #E65100;
+    }
+    .bank-tab.vcb {
+      background: rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.65);
+    }
+    .bank-tab.vcb.active {
+      background: #EFF6FF;
+      color: #1565C0;
+    }
+    .bank-tab.vcb .tab-badge {
+      background: #E8F5E9;
+      color: #2E7D32;
+    }
+    .bank-tab:not(.active):hover {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+    }
+    @media (max-width: 560px) {
+      .bank-tabs { padding: 0 18px; }
+      .bank-tab  { padding: 9px 14px; font-size: 12px; }
+    }
+
     /* ─── Responsive ─── */
     @media (max-width: 1100px) {
       .detail-body { grid-template-columns: 160px 1fr 1fr; }
@@ -433,6 +495,18 @@
     <div class="clock-date" id="clock-date">--</div>
   </div>
 </header>
+
+<!-- ══════════════════ BANK TABS ══════════════════ -->
+<div class="bank-tabs">
+  <button class="bank-tab scvn active" id="tab-scvn" onclick="switchBank('scvn')">
+    🏦 SCVN
+    <span class="tab-badge">Standard Chartered</span>
+  </button>
+  <button class="bank-tab vcb" id="tab-vcb" onclick="switchBank('vcb')">
+    🏦 VCB
+    <span class="tab-badge">Vietcombank</span>
+  </button>
+</div>
 
 <!-- ══════════════════ STATUS BAR ══════════════════ -->
 <div class="status-bar">
@@ -510,9 +584,222 @@
 
 <script>
 /* ═══════════════════════════════════════════════
-   DATA — 23 milestones extracted from drawio XML
+   DATA — SCVN (Standard Chartered) flow
    ═══════════════════════════════════════════════ */
-const MILESTONES = [
+const MILESTONES_SCVN = [
+  {
+    id: 1,
+    time: "Sau COT T-1",
+    timeValue: null,
+    day: "T-1",
+    action: "Nhận lệnh nhưng giữ tại hệ thống CVS, không tạo điện lên VSD",
+    type: "system",
+    pic: "CVS System"
+  },
+  {
+    id: 2,
+    time: "8h00",
+    timeValue: "08:00",
+    day: "T",
+    action: "AF MoMo gửi AF CVS sao kê tài khoản 505 tại SC ngày T-1",
+    type: "af",
+    pic: "AF MoMo → AF CVS"
+  },
+  {
+    id: 3,
+    time: "8h05",
+    timeValue: "08:05",
+    day: "T",
+    action: "CVS init lệnh ở Core Fund",
+    type: "system",
+    pic: "CVS System"
+  },
+  {
+    id: 4,
+    time: "8h06",
+    timeValue: "08:06",
+    day: "T",
+    action: "MOMO pending tiền user",
+    type: "system",
+    pic: "MoMo System"
+  },
+  {
+    id: 5,
+    time: "8h07",
+    timeValue: "08:07",
+    day: "T",
+    action: "CVS tạo điện lên VSD",
+    type: "system",
+    pic: "CVS System"
+  },
+  {
+    id: 6,
+    time: "8h08",
+    timeValue: "08:08",
+    day: "T",
+    action: "VSD xác nhận đặt lệnh",
+    type: "system",
+    pic: "VSD"
+  },
+  {
+    id: 7,
+    time: "9h30",
+    timeValue: "09:30",
+    day: "T",
+    action: "AF CVS forecast số tiền mua cần fill cho TK 505 tại SC để đi tiền mua cho các Quỹ trong ngày T",
+    type: "af",
+    pic: "AF CVS"
+  },
+  {
+    id: 8,
+    time: "10h00",
+    timeValue: "10:00",
+    day: "T",
+    action: "AF CVS báo AF MoMo topup tiền TK 505 tại SC",
+    type: "af",
+    pic: "AF CVS → AF MoMo"
+  },
+  {
+    id: 9,
+    time: "11h00",
+    timeValue: "11:00",
+    day: "T",
+    action: "Check up tổng số lệnh đặt quỹ DFVN có vượt quá số tiền đã forecast không? Yêu cầu topup thêm nếu có",
+    type: "af",
+    pic: "AF CVS"
+  },
+  {
+    id: 10,
+    time: "11h30",
+    timeValue: "11:30",
+    day: "T",
+    action: "COT quỹ DFVN với user",
+    type: "system",
+    pic: "CVS + MoMo"
+  },
+  {
+    id: 11,
+    time: "12h00",
+    timeValue: "12:00",
+    day: "T",
+    action: "CVS commit và MoMo commit các lệnh mua DFVN phiên T+1",
+    type: "system",
+    pic: "CVS & MoMo"
+  },
+  {
+    id: 12,
+    time: "12h30",
+    timeValue: "12:30",
+    day: "T",
+    action: "Job đi tiền mua cho quỹ DFVN phiên T+1",
+    type: "system",
+    pic: "CVS Job (Auto)"
+  },
+  {
+    id: 13,
+    time: "13h30",
+    timeValue: "13:30",
+    day: "T",
+    action: "Check up tổng số lệnh đặt quỹ KIM có vượt quá số tiền đã forecast không? Yêu cầu topup thêm nếu có",
+    type: "af",
+    pic: "AF CVS"
+  },
+  {
+    id: 14,
+    time: "14h40",
+    timeValue: "14:40",
+    day: "T",
+    action: "COT quỹ KIM với user",
+    type: "system",
+    pic: "CVS + MoMo"
+  },
+  {
+    id: 15,
+    time: "15h00",
+    timeValue: "15:00",
+    day: "T",
+    action: "CVS commit và MoMo commit các lệnh mua KIM phiên T+1",
+    type: "system",
+    pic: "CVS & MoMo"
+  },
+  {
+    id: 16,
+    time: "17h00",
+    timeValue: "17:00",
+    day: "T",
+    action: "COT giữa CVS với VSD",
+    type: "system",
+    pic: "CVS & VSD"
+  },
+  {
+    id: 17,
+    time: "17h05",
+    timeValue: "17:05",
+    day: "T",
+    action: "VSD gửi file danh sách đặt lệnh trong phiên thành công (SR0039.csv)",
+    type: "system",
+    pic: "VSD"
+  },
+  {
+    id: 18,
+    time: "17h30",
+    timeValue: "17:30",
+    day: "T",
+    action: "Job đi tiền mua cho quỹ KIM phiên T+1",
+    type: "system",
+    pic: "CVS Job (Auto)"
+  },
+  {
+    id: 19,
+    time: "18h00",
+    timeValue: "18:00",
+    day: "T",
+    action: "Op đối soát và xử lý lệch CVS – VSD",
+    type: "op",
+    pic: "Operations"
+  },
+  {
+    id: 20,
+    time: "8h00",
+    timeValue: "08:00",
+    day: "T+1",
+    action: "AF MoMo gửi AF CVS sao kê TK 505 tại SC ngày T. AF CVS đối soát và xử lý lệch CVS – NHGS",
+    type: "af",
+    pic: "AF MoMo → AF CVS"
+  },
+  {
+    id: 21,
+    time: "9h00",
+    timeValue: "09:00",
+    day: "T+1",
+    action: "AF CVS refund CVS → MoMo cho các lệnh mua đi tiền bank không thành công",
+    type: "af",
+    pic: "AF CVS"
+  },
+  {
+    id: 22,
+    time: "14h00",
+    timeValue: "14:00",
+    day: "T+1",
+    action: "Có file danh sách lệnh khớp/không khớp từ VSD (SR0047.csv). CVS allocate lệnh mua, tăng tài sản cho user",
+    type: "system",
+    pic: "VSD → CVS System"
+  },
+  {
+    id: 23,
+    time: "15h00",
+    timeValue: "15:00",
+    day: "T+1",
+    action: "Op kiểm tra kết quả job phân bổ lệnh mua và xử lý bù (nếu có)",
+    type: "op",
+    pic: "Operations"
+  }
+];
+
+/* ═══════════════════════════════════════════════
+   DATA — VCB (Vietcombank) flow  (clone of SCVN — chỉnh sửa riêng sau)
+   ═══════════════════════════════════════════════ */
+const MILESTONES_VCB = [
   {
     id: 1,
     time: "Sau COT T-1",
@@ -723,6 +1010,28 @@ const MILESTONES = [
 ];
 
 /* ═══════════════════════════════════
+   ACTIVE BANK STATE
+   ═══════════════════════════════════ */
+let activeBank = 'scvn';
+function getMilestones() {
+  return activeBank === 'scvn' ? MILESTONES_SCVN : MILESTONES_VCB;
+}
+
+function switchBank(bank) {
+  if (activeBank === bank) return;
+  activeBank = bank;
+
+  // Update tab styles
+  document.getElementById('tab-scvn').classList.toggle('active', bank === 'scvn');
+  document.getElementById('tab-vcb').classList.toggle('active',  bank === 'vcb');
+
+  // Reset carousel & re-focus
+  startIndex = 0;
+  selectedId = null;
+  autoFocus();
+}
+
+/* ═══════════════════════════════════
    HELPERS
    ═══════════════════════════════════ */
 function toMinutes(hhmm) {
@@ -762,15 +1071,15 @@ function typeLabel(type) {
    ═══════════════════════════════════ */
 function findNextMilestoneIndex() {
   const now = currentMinutes();
-  // Tìm milestone ngày T đầu tiên mà thời gian > hiện tại
-  for (let i = 0; i < MILESTONES.length; i++) {
-    const m = MILESTONES[i];
+  const ms  = getMilestones();
+  for (let i = 0; i < ms.length; i++) {
+    const m = ms[i];
     if (m.day === 'T' && m.timeValue !== null) {
       const mt = toMinutes(m.timeValue);
       if (mt > now) return i;
     }
   }
-  return -1; // hết giờ ngày T
+  return -1;
 }
 
 /* ═══════════════════════════════════
@@ -779,8 +1088,6 @@ function findNextMilestoneIndex() {
 let startIndex   = 0;   // index of first visible card
 let selectedId   = null;
 let nextMiIdx    = -1;  // index of "next upcoming" milestone
-
-const TOTAL = MILESTONES.length;
 
 function getVisible() {
   const w = window.innerWidth;
@@ -802,6 +1109,8 @@ function cardWidth() {
    RENDER
    ═══════════════════════════════════ */
 function render() {
+  const ms      = getMilestones();
+  const TOTAL   = ms.length;
   const track   = document.getElementById('carousel-track');
   const vis     = getVisible();
   const w       = cardWidth();
@@ -810,7 +1119,7 @@ function render() {
 
   track.innerHTML = '';
 
-  MILESTONES.forEach((m, idx) => {
+  ms.forEach((m, idx) => {
     // Status
     let isPast   = false;
     let isNext   = idx === nextMiIdx;
@@ -871,6 +1180,7 @@ function applyTransform() {
 }
 
 function renderDots() {
+  const TOTAL= getMilestones().length;
   const vis  = getVisible();
   const dots = document.getElementById('dots');
   const pages= Math.ceil(TOTAL / vis);
@@ -885,6 +1195,7 @@ function renderDots() {
 }
 
 function updateControls() {
+  const TOTAL  = getMilestones().length;
   const vis    = getVisible();
   const maxStart = Math.max(0, TOTAL - vis);
   document.getElementById('btn-prev').disabled = startIndex <= 0;
@@ -899,7 +1210,7 @@ function updateControls() {
    ═══════════════════════════════════ */
 function navigate(dir) {
   const vis      = getVisible();
-  const maxStart = Math.max(0, TOTAL - vis);
+  const maxStart = Math.max(0, getMilestones().length - vis);
   startIndex = Math.max(0, Math.min(startIndex + dir, maxStart));
   render();
 }
@@ -908,10 +1219,11 @@ function navigate(dir) {
    SELECT MILESTONE
    ═══════════════════════════════════ */
 function selectMilestone(id) {
-  selectedId = id;
-  const m = MILESTONES.find(x => x.id === id);
+  selectedId     = id;
+  const ms       = getMilestones();
+  const TOTAL    = ms.length;
+  const m        = ms.find(x => x.id === id);
 
-  // Update detail panel
   document.getElementById('d-seq').textContent    = `Milestone #${m.id} / ${TOTAL}`;
   document.getElementById('d-title').textContent  = m.time + ' — ' + dayLabel(m.day);
   document.getElementById('d-time').textContent   = m.time;
@@ -926,9 +1238,8 @@ function selectMilestone(id) {
   const pill = document.getElementById('d-type-pill');
   pill.innerHTML = `<div class="type-pill ${m.type}">${typeLabel(m.type)}</div>`;
 
-  // Scroll into view if not visible
   const vis = getVisible();
-  const idx = MILESTONES.findIndex(x => x.id === id);
+  const idx = ms.findIndex(x => x.id === id);
   if (idx < startIndex || idx >= startIndex + vis) {
     startIndex = Math.max(0, idx - Math.floor(vis / 2));
     startIndex = Math.min(startIndex, Math.max(0, TOTAL - vis));
@@ -945,13 +1256,12 @@ function autoFocus() {
   const vis = getVisible();
 
   if (nextMiIdx !== -1) {
-    const m = MILESTONES[nextMiIdx];
+    const ms   = getMilestones();
+    const m    = ms[nextMiIdx];
     selectedId = m.id;
-    // Center carousel on next milestone
     startIndex = Math.max(0, nextMiIdx - Math.floor(vis / 2));
-    startIndex = Math.min(startIndex, Math.max(0, TOTAL - vis));
+    startIndex = Math.min(startIndex, Math.max(0, ms.length - vis));
 
-    // Update status bar
     const now = currentMinutes();
     const mt  = toMinutes(m.timeValue);
     const diff= mt - now;
@@ -963,9 +1273,8 @@ function autoFocus() {
 
     selectMilestone(m.id);
   } else {
-    // Kiểm tra hết giờ ngày T hay chưa bắt đầu
     const now = currentMinutes();
-    const firstT = MILESTONES.find(x => x.day === 'T' && x.timeValue);
+    const firstT = getMilestones().find(x => x.day === 'T' && x.timeValue);
     if (firstT && now < toMinutes(firstT.timeValue)) {
       document.getElementById('status-text').textContent =
         '⏳ Chưa đến giờ bắt đầu ngày T. Milestone đầu tiên lúc 8h00.';
