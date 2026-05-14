@@ -587,21 +587,49 @@ const MILESTONES_SCVN = [
   { id:14, time:"14h30-14h45", timeValue:"14:30", day:"T", action:"COT các quỹ buổi chiều (KIM, SSIAM, VinaCapital, MBCap, UOB)", type:"system", pic:"CVS + MoMo" },
   { id:15, time:"15h-15h30", timeValue:"15:00", day:"T", action:"CVS commit và MoMo commit các lệnh mua quỹ COT buổi chiều (KIM, SSIAM, VinaCapital, MBCap, UOB) phiên T+1", type:"system", pic:"CVS & MoMo" },
   { id:16, time:"15h30", timeValue:"15:30", day:"T", action:"COT giữa CVS với VSD", type:"system", pic:"CVS & VSD" },
-  { id:17, time:"17h05", timeValue:"17:05", day:"T", action:"VSD gửi file danh sách đặt lệnh trong phiên thành công (SR0039.csv)", type:"system", pic:"VSD" },
+  { id:17, time:"17h00-17h30", timeValue:"17:00", day:"T", action:"VSD gửi file danh sách đặt lệnh trong phiên thành công (SR0039.csv)", type:"system", pic:"VSD" },
   { id:18, time:"15h30-16h", timeValue:"15:30", day:"T", action:"Job đi tiền mua cho quỹ COT buổi chiều (KIM, SSIAM, VinaCapital, MBCap, UOB) phiên T+1", type:"system", pic:"CVS Job (Auto)" },
-  { id:19, time:"18h00", timeValue:"18:00", day:"T", action:"Op đối soát và xử lý lệch CVS – VSD", type:"op", pic:"Operations" },
+  { id:19, time:"17h00", timeValue:"17:00", day:"T", action:"Op đối soát và xử lý lệch CVS – VSD", type:"op", pic:"Operations" },
   { id:20, time:"8h00",  timeValue:"08:00", day:"T+1", action:"AF MoMo gửi AF CVS sao kê TK 505 tại SC ngày T. AF CVS đối soát và xử lý lệch CVS – NHGS", type:"af", pic:"AF MoMo → AF CVS" },
   { id:21, time:"9h00",  timeValue:"09:00", day:"T+1", action:"AF CVS refund CVS → MoMo cho các lệnh mua đi tiền bank không thành công", type:"af", pic:"AF CVS" },
   { id:22, time:"14h-16h30", timeValue:"14:00", day:"T+1", action:"Có file danh sách lệnh khớp/không khớp từ VSD (SR0047.csv). CVS allocate lệnh mua, tăng tài sản cho user. CVS commit lệnh bán, cắt hẳn tài sản mà user đã đặt bán trước đó", type:"system", pic:"VSD → CVS System" },
-  { id:23, time:"15h00", timeValue:"15:00", day:"T+1", action:"Op kiểm tra kết quả job phân bổ lệnh mua và xử lý bù (nếu có)", type:"op", pic:"Operations" }
+  { id:23, time:"15h00", timeValue:"15:00", day:"T+1", action:"Op kiểm tra kết quả job phân bổ lệnh mua và xử lý bù (nếu có)", type:"op", pic:"Operations" },
+  { id:24, time:"13h00", timeValue:"13:00", day:"T", action:"Đối soát giao dịch ngân hàng với các lệnh đi tiền mua cho quỹ COT buổi sáng (DFVN, Mirae) phiên T+1, và báo team xử lý đi tiền bù (nếu cần)", type:"af", pic:"AF CVS" },
+  { id:25, time:"16h30", timeValue:"16:30", day:"T", action:"Đối soát giao dịch ngân hàng với các lệnh đi tiền mua cho quỹ COT buổi chiều (KIM, SSIAM, VinaCapital, MBCap, UOB) phiên T+1, và báo team xử lý đi tiền bù (nếu cần)", type:"af", pic:"AF CVS" },
+  { id:26, time:"17h30", timeValue:"17:30", day:"T", action:"Op duyệt file SR0039.csv của các quỹ có COD trong ngày", type:"op", pic:"Operations" }
 ];
 
 /* ══════════════════════════════════════════
-   DATA — VCB (Vietcombank)  clone — chỉnh sau
+   DATA — VCB (Vietcombank) — độc lập với SCVN
 ══════════════════════════════════════════ */
 const MILESTONES_VCB = [
-  ...MILESTONES_SCVN.map(m => ({ ...m })),
-  { id:24, time:"12h10", timeValue:"12:10", day:"T", action:"CVS gọi AF Tool để tràn tiền đến tài khoản của MoMo tại VCB dùng để chuyển tiền mua CCQ cho quỹ COT buổi sáng (DFVN, Mirae) vào 12h30 (nếu ngày đó có COT buổi sáng)", type:"system", pic:"CVS System" }
+  { id:1,  time:"Sau COT của từng quỹ", timeValue:null,    day:"T-1", action:"Nhận lệnh nhưng giữ tại hệ thống CVS, không tạo điện lên VSD", type:"system", pic:"CVS System" },
+  { id:2,  time:"8h00",  timeValue:"08:00", day:"T", action:"AF MoMo gửi AF CVS sao kê tài khoản 505 tại SC ngày T-1", type:"af", pic:"AF MoMo → AF CVS" },
+  { id:3,  time:"8h05",  timeValue:"08:05", day:"T", action:"CVS init lệnh ở Core Fund. Đây là mốc bắt đầu intime của CVS với VSD", type:"system", pic:"CVS System" },
+  { id:4,  time:"8h06",  timeValue:"08:06", day:"T", action:"MOMO pending tiền user", type:"system", pic:"MoMo System" },
+  { id:5,  time:"8h07",  timeValue:"08:07", day:"T", action:"CVS tạo điện lên VSD", type:"system", pic:"CVS System" },
+  { id:6,  time:"8h08",  timeValue:"08:08", day:"T", action:"VSD xác nhận đặt lệnh", type:"system", pic:"VSD" },
+  { id:7,  time:"9h30",  timeValue:"09:30", day:"T", action:"AF CVS forecast số tiền mua cần fill cho TK 505 tại SC để đi tiền mua cho các Quỹ trong ngày T", type:"af", pic:"AF CVS" },
+  { id:8,  time:"10h00", timeValue:"10:00", day:"T", action:"AF CVS báo AF MoMo topup tiền TK 505 tại SC", type:"af", pic:"AF CVS → AF MoMo" },
+  { id:9,  time:"11h00", timeValue:"11:00", day:"T", action:"Check up tổng số lệnh đặt quỹ COT buổi sáng (DFVN, Mirae) có vượt quá số tiền đã forecast không? Yêu cầu topup thêm nếu có", type:"af", pic:"AF CVS" },
+  { id:10, time:"11h-11h30", timeValue:"11:00", day:"T", action:"COT các quỹ buổi sáng (DFVN, Mirae)", type:"system", pic:"CVS + MoMo" },
+  { id:11, time:"12h-12h30", timeValue:"12:00", day:"T", action:"CVS commit và MoMo commit các lệnh mua quỹ COT buổi sáng (DFVN, Mirae) phiên T+1", type:"system", pic:"CVS & MoMo" },
+  { id:12, time:"12h10", timeValue:"12:10", day:"T", action:"CVS gọi AF Tool để tràn tiền đến tài khoản của MoMo tại VCB dùng để chuyển tiền mua CCQ cho quỹ COT buổi sáng (DFVN, Mirae) vào 12h30 (nếu ngày đó có COT buổi sáng)", type:"system", pic:"CVS System" },
+  { id:13, time:"12h30", timeValue:"12:30", day:"T", action:"Job đi tiền mua cho quỹ COT buổi sáng (DFVN, Mirae) phiên T+1", type:"system", pic:"CVS Job (Auto)" },
+  { id:14, time:"13h00", timeValue:"13:00", day:"T", action:"Đối soát giao dịch ngân hàng với các lệnh đi tiền mua cho quỹ COT buổi sáng (DFVN, Mirae) phiên T+1, và báo team xử lý đi tiền bù (nếu cần)", type:"af", pic:"AF CVS" },
+  { id:15, time:"13h30", timeValue:"13:30", day:"T", action:"Check up tổng số lệnh đặt quỹ COT buổi chiều (KIM, SSIAM, VinaCapital, MBCap, UOB) có vượt quá số tiền đã forecast không? Yêu cầu topup thêm nếu có", type:"af", pic:"AF CVS" },
+  { id:16, time:"14h30-14h45", timeValue:"14:30", day:"T", action:"COT các quỹ buổi chiều (KIM, SSIAM, VinaCapital, MBCap, UOB)", type:"system", pic:"CVS + MoMo" },
+  { id:17, time:"15h-15h30", timeValue:"15:00", day:"T", action:"CVS commit và MoMo commit các lệnh mua quỹ COT buổi chiều (KIM, SSIAM, VinaCapital, MBCap, UOB) phiên T+1", type:"system", pic:"CVS & MoMo" },
+  { id:18, time:"15h30", timeValue:"15:30", day:"T", action:"COT giữa CVS với VSD", type:"system", pic:"CVS & VSD" },
+  { id:19, time:"15h30-16h", timeValue:"15:30", day:"T", action:"Job đi tiền mua cho quỹ COT buổi chiều (KIM, SSIAM, VinaCapital, MBCap, UOB) phiên T+1", type:"system", pic:"CVS Job (Auto)" },
+  { id:20, time:"16h30", timeValue:"16:30", day:"T", action:"Đối soát giao dịch ngân hàng với các lệnh đi tiền mua cho quỹ COT buổi chiều (KIM, SSIAM, VinaCapital, MBCap, UOB) phiên T+1, và báo team xử lý đi tiền bù (nếu cần)", type:"af", pic:"AF CVS" },
+  { id:21, time:"17h00-17h30", timeValue:"17:00", day:"T", action:"VSD gửi file danh sách đặt lệnh trong phiên thành công (SR0039.csv)", type:"system", pic:"VSD" },
+  { id:22, time:"17h00", timeValue:"17:00", day:"T", action:"Op đối soát và xử lý lệch CVS – VSD", type:"op", pic:"Operations" },
+  { id:23, time:"8h00",  timeValue:"08:00", day:"T+1", action:"AF MoMo gửi AF CVS sao kê TK 505 tại SC ngày T. AF CVS đối soát và xử lý lệch CVS – NHGS", type:"af", pic:"AF MoMo → AF CVS" },
+  { id:24, time:"9h00",  timeValue:"09:00", day:"T+1", action:"AF CVS refund CVS → MoMo cho các lệnh mua đi tiền bank không thành công", type:"af", pic:"AF CVS" },
+  { id:25, time:"14h-16h30", timeValue:"14:00", day:"T+1", action:"Có file danh sách lệnh khớp/không khớp từ VSD (SR0047.csv). CVS allocate lệnh mua, tăng tài sản cho user. CVS commit lệnh bán, cắt hẳn tài sản mà user đã đặt bán trước đó", type:"system", pic:"VSD → CVS System" },
+  { id:26, time:"15h00", timeValue:"15:00", day:"T+1", action:"Op kiểm tra kết quả job phân bổ lệnh mua và xử lý bù (nếu có)", type:"op", pic:"Operations" },
+  { id:27, time:"17h30", timeValue:"17:30", day:"T", action:"Op duyệt file SR0039.csv của các quỹ có COD trong ngày", type:"op", pic:"Operations" }
 ];
 
 /* ══════════════════════════════════════════
@@ -666,7 +694,7 @@ function findNextMilestoneIndex() {
   const ms  = getMilestones();
   for (let i = 0; i < ms.length; i++) {
     const m = ms[i];
-    if (m.day === 'T' && m.timeValue && toMinutes(m.timeValue) > now) return i;
+    if ((m.day === 'T' || m.day === 'T+1') && m.timeValue && toMinutes(m.timeValue) > now) return i;
   }
   return -1;
 }
@@ -704,7 +732,7 @@ function render() {
 
     /* Row status */
     let isPast = m.day === 'T-1';
-    if (m.day === 'T' && m.timeValue && toMinutes(m.timeValue) < now) isPast = true;
+    if ((m.day === 'T' || m.day === 'T+1') && m.timeValue && toMinutes(m.timeValue) < now) isPast = true;
     const isNext   = idx === nextMiIdx;
     const isActive = m.id === selectedId;
 
